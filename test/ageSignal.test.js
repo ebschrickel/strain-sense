@@ -31,3 +31,17 @@ test("a fresh answer replaces the stored one", () => {
   assert.equal(resolveAgeStatus(AGE.ADULT, AGE.MINOR), AGE.ADULT);
   assert.equal(resolveAgeStatus(AGE.MINOR, null), AGE.MINOR);
 });
+
+test("Android plugin shapes: shared range, not shared, shared but empty", () => {
+  assert.equal(classifyAgeSignal({ status: "shared", ageLower: 13, ageUpper: 15 }), AGE.MINOR);
+  assert.equal(classifyAgeSignal({ status: "shared", ageLower: 18, ageUpper: null }), AGE.ADULT);
+  assert.equal(classifyAgeSignal({ status: "not_shared" }), AGE.UNKNOWN);
+  assert.equal(classifyAgeSignal({ status: "shared", ageLower: null, ageUpper: null }), AGE.UNKNOWN);
+});
+
+test("verification required or failure (plugin rejects) keeps a known minor blocked", () => {
+  // The plugin rejects for VERIFICATION_REQUIRED/UNSPECIFIED/errors/timeout,
+  // which checkAgeSignal turns into fresh === null.
+  assert.equal(resolveAgeStatus(null, AGE.MINOR), AGE.MINOR);
+  assert.equal(resolveAgeStatus(null, AGE.ADULT), AGE.ADULT);
+});

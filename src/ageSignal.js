@@ -21,6 +21,18 @@ export { AGE };
 const KEY = "ageSignal.v1";
 const AgeSignals = registerPlugin("StrainSenseAgeSignals");
 
+// The app holds its first render until this check settles (so a known minor
+// never sees a frame of it). Play may show its own sharing prompt, so allow
+// time to answer, but never hang: past this, the last known answer applies.
+const CHECK_TIMEOUT_MS = 15000;
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("age signal timeout")), ms);
+    promise.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+  });
+}
+
 async function readStored() {
   try {
     const { value } = await Preferences.get({ key: KEY });
@@ -37,7 +49,7 @@ export async function checkAgeSignal() {
   const stored = await readStored();
   let fresh = null;
   try {
-    fresh = classifyAgeSignal(await AgeSignals.check());
+    fresh = classifyAgeSignal(await withTimeout(AgeSignals.check(), CHECK_TIMEOUT_MS));
   } catch {
     fresh = null;
   }

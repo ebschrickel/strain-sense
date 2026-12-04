@@ -1599,7 +1599,8 @@ export default function StrainSense() {
   const [tolerance, setTolerance] = useState(() => localStorage.getItem(TOLERANCE_KEY)||"regular");
   const [showCounter, setShowCounter] = useState(false);
   const [ageVerified, setAgeVerified] = useState(() => !!localStorage.getItem(AGE_GATE_KEY));
-  const [ageSignal, setAgeSignal] = useState(AGE.UNKNOWN);
+  // null until the launch check settles; see the render hold below.
+  const [ageSignal, setAgeSignal] = useState(null);
   const [disclaimerSeen, setDisclaimerSeen] = useState(() => !!localStorage.getItem(DISCLAIMER_KEY));
   const [scanNote, setScanNote] = useState(null);
   const [entitlement, setEntitlement] = useState({
@@ -1956,6 +1957,9 @@ export default function StrainSense() {
   };
 
 
+  // Render nothing until the store age check settles (web resolves at once),
+  // so a returning known minor never briefly sees the app.
+  if (ageSignal === null) return <div style={{ minHeight:"100vh", background:T.color.bgDeep }} />;
   if (ageSignal === AGE.MINOR) return <AgeGate blocked />;
   if (!ageVerified) return <AgeGate onConfirm={confirmAge} />;
 
